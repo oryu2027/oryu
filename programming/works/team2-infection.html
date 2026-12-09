@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>감염병 확산 시나리오 시뮬레이션 v4</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.js"></script>
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  html,body{height:100%;margin:0}
+  body{font-family:"Malgun Gothic","Noto Sans KR",sans-serif;background:#f4f4f9;color:#222;display:flex;flex-direction:column;padding:12px;gap:10px;overflow:hidden;font-size:13px}
+  .page-header{flex:none;text-align:center}
+  h1{margin:0 0 4px;font-size:21px;line-height:1.3}
+  .disclaimer{font-size:11px;color:#b94040;font-weight:bold;line-height:1.45}
+  #container{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,20fr) minmax(440px,56fr) minmax(310px,24fr);gap:12px}
+  .panel{min-width:0;min-height:0;background:#fff;border:1px solid #cfd4df;border-radius:10px;box-shadow:0 2px 7px #26355409}
+  #control-panel,#result-panel{display:flex;flex-direction:column;gap:7px;padding:10px;overflow-y:auto;scrollbar-width:thin;scrollbar-gutter:stable}
+  .control-group{flex:none;background:#fafbfc;border:1px solid #dce0e6;border-radius:7px;padding:8px}
+  .group-title{font-size:13px;font-weight:bold;margin:0 0 6px;display:block}
+  label{font-size:12px;font-weight:bold;display:block;margin:0 0 3px}
+  select,input[type=range],button{width:100%;margin:0;box-sizing:border-box}
+  select{padding:6px 5px;border-radius:5px;border:1px solid #bbb;background:#fff;color:#222;font-family:inherit;font-size:12px}
+  input[type=range]{display:block;height:16px;accent-color:#007bff;cursor:pointer}
+  .slider-row{margin-bottom:5px}
+  .slider-row:last-of-type{margin-bottom:2px}
+  .slider-row label{display:flex;align-items:baseline;justify-content:space-between;gap:5px}
+  .slider-row label .value{white-space:nowrap;color:#1659a0;font-variant-numeric:tabular-nums}
+  button{padding:9px 4px;border:none;border-radius:5px;background:#007bff;color:white;cursor:pointer;font-weight:bold;font-family:inherit;font-size:12px}
+  button:hover{background:#0056b3}
+  button.paused{background:#b97415}
+  .button-row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .checkbox-row{display:flex;align-items:center;gap:6px;font-size:12px;margin:6px 0 0}
+  .checkbox-row input{width:auto;accent-color:#007bff}
+  .checkbox-row label{margin:0;cursor:pointer}
+  .stats{font-size:12px;line-height:1.55;font-weight:bold}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:3px 8px}
+  .color-box{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:middle;border-radius:50%}
+  table{width:100%;border-collapse:collapse;font-size:11px;background:#fff}
+  th,td{border:1px solid #dde1e7;padding:3px 4px;text-align:center;line-height:1.25}
+  th{background:#f0f2f5}
+  .small{font-size:11px;color:#626975;line-height:1.4}
+  #scenarioNote{font-size:11px;color:#515968;line-height:1.4;margin-top:5px}
+  #simulation-panel{display:flex;flex-direction:column;overflow:hidden}
+  .simulation-header{flex:none;min-height:43px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;padding:9px 12px;border-bottom:1px solid #e1e5eb;font-size:12px}
+  #scenarioTitle{font-size:13px}
+  .time-strip{display:flex;flex-wrap:wrap;gap:4px 10px;color:#4d5665;font-size:11px;font-variant-numeric:tabular-nums}
+  #runStatus{font-weight:bold;color:#185ca8}
+  #canvas-container{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden;background:white}
+  #canvas-container canvas{display:block;position:absolute;inset:0}
+  #result-panel .group-title{font-size:14px;margin-bottom:8px}
+  .metrics{display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:8px;margin:0;font-size:12px;line-height:1.5}
+  .metrics dt{color:#4d5665}
+  .metrics dd{margin:0;text-align:right;font-weight:bold;font-variant-numeric:tabular-nums}
+  #interpretationBox{font-size:12px;color:#444;line-height:1.65;background:#f8fbff;padding:10px;border:1px dashed #a4bdec;border-radius:6px;overflow-wrap:anywhere}
+  #interpretationBox .small{display:inline-block;margin-top:5px;font-size:10px}
+  #final-graph-group{flex:1;min-height:170px;display:flex;flex-direction:column}
+  #finalGraphPlaceholder{flex:1;min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:#657184;font-size:12px;line-height:1.7;border:1px dashed #ccd4e1;border-radius:6px;background:white}
+  #finalGraphImage{display:block;width:100%;height:auto;background:white;border:1px solid #dfe4ec;border-radius:6px}
+  #finalGraphCaption{margin-top:6px}
+  @media (max-height:850px) and (min-width:1100px){
+    body{padding:8px;gap:7px;font-size:12px}
+    h1{font-size:18px;margin-bottom:2px}
+    .disclaimer{font-size:10px}
+    #container{gap:9px}
+    #control-panel,#result-panel{gap:5px;padding:7px}
+    .control-group{padding:6px}
+    .group-title{font-size:12px;margin-bottom:4px}
+    .slider-row{margin-bottom:3px}
+    .slider-row label{font-size:11px;margin-bottom:1px}
+    input[type=range]{height:14px}
+    #scenarioNote{font-size:10px}
+    .small{font-size:10px}
+    th,td{padding:2px 4px;font-size:10px}
+    .metrics{row-gap:5px}
+    #interpretationBox{padding:7px;font-size:11px;line-height:1.6}
+    #result-panel .group-title{font-size:13px;margin-bottom:6px}
+  }
+  @media (max-width:1099px){
+    html,body{height:auto;min-height:100%}
+    body{overflow:auto;padding:10px}
+    #container{display:flex;flex-direction:column}
+    #simulation-panel{order:0;min-height:570px;height:70vh}
+    #control-panel{order:1;overflow:visible}
+    #result-panel{order:2;overflow:visible}
+    #finalGraphImage{max-width:720px;margin:auto}
+    .disclaimer{font-size:10px}
+    h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<header class="page-header">
+<h1>감염병 확산 시나리오 비교 시뮬레이션</h1>
+<div class="disclaimer">
+  ※ 본 시뮬레이션은 학교 동아리 교육용 단순화 모델입니다.<br>
+  실제 감염병 예측이나 의학적·방역적 판단이 아니라, 시나리오별 가정값에 따른 확산 양상 비교가 목적입니다.
+</div>
+
+</header>
+<div id="container">
+  <aside id="control-panel" class="panel" aria-label="설정 및 조작">
+    <div class="control-group">
+      <label for="scenarioSelect">질병 / 시나리오 선택</label>
+      <select id="scenarioSelect">
+        <option value="MERS">MERS형: 한국 병원 중심 전파</option>
+        <option value="NIPAH_BD">Nipah 방글라데시형: 가족/간병 중심</option>
+        <option value="NIPAH_KR">Nipah 한국 유입 시나리오</option>
+        <option value="COMPARE">3개 시나리오 그래프 동시 비교</option>
+      </select>
+      <div id="scenarioNote"></div>
+    </div>
+
+    <div class="control-group">
+      <div class="slider-row"><label for="popSlider">인구 수 N<span class="value"><span id="popVal">200</span></span></label>
+      <input type="range" id="popSlider" min="60" max="400" value="200" step="10"></div>
+
+      <div class="slider-row"><label for="initInfSlider">초기 감염자 수<span class="value"><span id="initInfVal">3</span></span></label>
+      <input type="range" id="initInfSlider" min="1" max="20" value="3" step="1"></div>
+
+      <div class="slider-row"><label for="quarantineSlider">감염자 발견/격리 지연일<span class="value"><span id="quarantineVal">3</span>일</span></label>
+      <input type="range" id="quarantineSlider" min="1" max="15" value="3" step="1"></div>
+
+      <div class="slider-row"><label for="speedSlider">이동 속도<span class="value"><span id="speedVal">0.7</span>배</span></label>
+      <input type="range" id="speedSlider" min="0.1" max="1.8" value="0.7" step="0.1"></div>
+
+      <div class="slider-row"><label for="contactDistSlider">접촉 거리<span class="value"><span id="contactDistVal">10</span></span></label>
+      <input type="range" id="contactDistSlider" min="5" max="25" value="10" step="1"></div>
+
+      <div class="slider-row"><label for="probBoostSlider">감염 확률 보정<span class="value"><span id="probBoostVal">1.0</span>배</span></label>
+      <input type="range" id="probBoostSlider" min="0.3" max="2.0" value="1.0" step="0.1"></div>
+
+      <div class="slider-row"><label for="timeSpeedSlider">시간 흐름 속도<span class="value"><span id="timeSpeedVal">1.0</span>배</span></label>
+      <input type="range" id="timeSpeedSlider" min="0.3" max="2.0" value="1.0" step="0.1"></div>
+      <div class="small">기본값 기준 약 2초가 시뮬레이션 1일입니다. 전보다 훨씬 느리게 조정했습니다.</div>
+    </div>
+
+    <div class="control-group">
+      <div class="button-row"><button id="btnRestart">시작 / 재시작</button>
+      <button id="btnPause">일시정지</button></div>
+
+      <div class="checkbox-row">
+        <input type="checkbox" id="showLineGraph" checked>
+        <label for="showLineGraph" style="margin:0;">선그래프 표시</label>
+      </div>
+    </div>
+
+    <div class="control-group stats">
+      <div class="grid2">
+        <div><span class="color-box" style="background:#007bff;"></span>건강 S: <span id="statS">0</span></div>
+        <div><span class="color-box" style="background:#ffc107;"></span>잠복 E: <span id="statE">0</span></div>
+        <div><span class="color-box" style="background:#dc3545;"></span>감염 I: <span id="statI">0</span></div>
+        <div><span class="color-box" style="background:#9c27b0;"></span>격리 Q: <span id="statQ">0</span></div>
+        <div><span class="color-box" style="background:#28a745;"></span>회복 R: <span id="statR">0</span></div>
+        <div><span class="color-box" style="background:#333;"></span>사망 D: <span id="statD">0</span></div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <b class="group-title">시나리오 가정값 표</b>
+      <div id="assumptionTable"></div>
+    </div>
+  </aside>
+
+  <main id="simulation-panel" class="panel" aria-label="시뮬레이션 화면">
+    <div class="simulation-header">
+      <b id="scenarioTitle">MERS형: 한국 병원 중심 전파</b>
+      <div class="time-strip">
+        <span>현실 경과: <span id="realTimeText">00:00</span></span>
+        <span>시뮬레이션: <span id="simDayText">0일차</span></span>
+        <span id="runStatus">진행 중</span>
+      </div>
+    </div>
+    <div id="canvas-container"></div>
+  </main>
+
+  <aside id="result-panel" class="panel" aria-label="실행 결과">
+    <div class="control-group stats">
+      <b class="group-title">통계 패널</b>
+      <dl class="metrics">
+        <dt>누적 감염자 수</dt><dd><span id="metricCumulative">0</span>명</dd>
+        <dt>최대 동시 감염자 수</dt><dd><span id="metricPeakI">0</span>명</dd>
+        <dt>감염 정점 도달일</dt><dd><span id="metricPeakDay">0</span>일차</dd>
+        <dt>종식 날짜</dt><dd><span id="metricEndDay">-</span></dd>
+        <dt>최종 사망자 수</dt><dd><span id="metricDeaths">0</span>명</dd>
+        <dt>최종 회복자 수</dt><dd><span id="metricRecovered">0</span>명</dd>
+      </dl>
+    </div>
+    <div class="control-group">
+      <b class="group-title">결과에 따른 해석</b>
+      <div id="interpretationBox">시뮬레이션을 실행하면 결과에 따라 해석이 바뀝니다.</div>
+    </div>
+    <div class="control-group" id="final-graph-group">
+      <b class="group-title">최종 감염 양상 그래프</b>
+      <div id="finalGraphPlaceholder">시뮬레이션이 종식되면<br>처음부터 끝까지의 선그래프가<br>고정 이미지로 표시됩니다.</div>
+      <img id="finalGraphImage" alt="종식 후 전체 기간의 건강, 잠복, 감염, 격리, 회복, 사망 인원 선그래프" hidden>
+      <div id="finalGraphCaption" class="small" hidden></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+let agents = [];
+let historyData = [];
+let allHistoryData = [];
+let isPaused = false;
+let isEnded = false;
+let simFrame = 0;
+let realStartMillis = 0;
+let compareHistories = null;
+
+const SIM_WIDTH = 800;
+const SIM_HEIGHT = 480;
+const GRAPH_HEIGHT = 250;
+const CANVAS_HEIGHT = SIM_HEIGHT + GRAPH_HEIGHT;
+
+const baseFramesPerDay = 120; // 기본 2초 = 1일 정도
+const maxShownPoints = 220;
+
+const COLORS = {
+  S: [0,123,255],
+  E: [255,193,7],
+  I: [220,53,69],
+  Q: [156,39,176],
+  R: [40,167,69],
+  D: [51,51,51]
+};
+
+const zones = {
+  airport: { x: 285, y: 20, w: 230, h: 125, label: "공항 / 입국 구역", color: [255,246,214] },
+  home: { x: 20, y: 170, w: 240, h: 290, label: "가족 / 가정 구역", color: [230,240,255] },
+  community: { x: 285, y: 170, w: 230, h: 290, label: "지역사회 구역", color: [240,255,230] },
+  hospital: { x: 540, y: 170, w: 240, h: 290, label: "병원 구역", color: [255,230,230] }
+};
+
+const scenarios = {
+  MERS: {
+    label: "MERS형: 한국 병원 중심 전파",
+    note: "한국 메르스 유행처럼 병원 내 접촉 가중치를 크게 둔 모델입니다.",
+    baseProb: 0.050, homeWeight: 1.0, communityWeight: 0.5, hospitalWeight: 3.5, airportWeight: 0.7,
+    incubationDays: 5, infectiousDays: 10, fatalityRate: 0.20, quarantineRate: 0.80, superSpreadRate: 0.08
+  },
+  NIPAH_BD: {
+    label: "Nipah 방글라데시형: 가족/간병 중심",
+    note: "방글라데시 사례의 가족 간병·밀접 접촉 전파를 강조한 모델입니다.",
+    baseProb: 0.080, homeWeight: 3.0, communityWeight: 1.0, hospitalWeight: 1.5, airportWeight: 0.6,
+    incubationDays: 7, infectiousDays: 8, fatalityRate: 0.60, quarantineRate: 0.30, superSpreadRate: 0.00
+  },
+  NIPAH_KR: {
+    label: "Nipah 한국 유입 시나리오",
+    note: "한국 내 과일박쥐·생 대추야자 수액 경로는 제외하고, 해외 유입 환자와의 가족·병원 접촉을 중심으로 모델링합니다.",
+    baseProb: 0.050, homeWeight: 2.5, communityWeight: 0.2, hospitalWeight: 2.0, airportWeight: 0.8,
+    incubationDays: 7, infectiousDays: 8, fatalityRate: 0.60, quarantineRate: 0.95, superSpreadRate: 0.00
+  }
+};
+
+let popSlider, initInfSlider, quarantineSlider, speedSlider, contactDistSlider, probBoostSlider, timeSpeedSlider, scenarioSelect;
+let showLineGraph;
+
+let metrics = {};
+
+function setup() {
+  const host = document.getElementById("canvas-container");
+  const canvas = createCanvas(host.clientWidth, host.clientHeight);
+  canvas.parent("canvas-container");
+  // Only resize the drawing surface. Movement/contact calculations keep 800 × 480 coordinates.
+  const resizeView = new ResizeObserver(() => {
+    const w = Math.max(1, Math.floor(host.clientWidth));
+    const h = Math.max(1, Math.floor(host.clientHeight));
+    if (w !== width || h !== height) resizeCanvas(w, h, true);
+  });
+  resizeView.observe(host);
+
+  popSlider = select("#popSlider");
+  initInfSlider = select("#initInfSlider");
+  quarantineSlider = select("#quarantineSlider");
+  speedSlider = select("#speedSlider");
+  contactDistSlider = select("#contactDistSlider");
+  probBoostSlider = select("#probBoostSlider");
+  timeSpeedSlider = select("#timeSpeedSlider");
+  scenarioSelect = select("#scenarioSelect");
+  showLineGraph = select("#showLineGraph");
+
+  for (const el of [popSlider, initInfSlider, quarantineSlider, speedSlider, contactDistSlider, probBoostSlider, timeSpeedSlider]) {
+    el.input(updateLabels);
+  }
+  scenarioSelect.changed(onScenarioChange);
+
+  select("#btnRestart").mousePressed(initSimulation);
+  select("#btnPause").mousePressed(togglePause);
+
+  updateLabels();
+  updateAssumptionTable();
+  initSimulation();
+}
+
+function draw() {
+  background(255);
+
+  if (scenarioSelect.value() === "COMPARE") {
+    push();
+    scale(width / SIM_WIDTH, height / CANVAS_HEIGHT);
+    drawCompareMode();
+    pop();
+    return;
+  }
+
+  if (!isPaused && !isEnded) updateSimulation();
+
+  const graphHeight = Math.min(235, Math.max(150, height * 0.29));
+  const worldHeight = height - graphHeight;
+  push();
+  scale(width / SIM_WIDTH, worldHeight / SIM_HEIGHT);
+  drawZones();
+  for (const a of agents) a.display();
+  pop();
+  drawGraphArea(worldHeight, graphHeight);
+  updatePanels();
+}
+
+function framesPerDay() {
+  return baseFramesPerDay / Number(timeSpeedSlider.value());
+}
+
+function updateLabels() {
+  select("#popVal").html(popSlider.value());
+  select("#initInfVal").html(initInfSlider.value());
+  select("#quarantineVal").html(quarantineSlider.value());
+  select("#speedVal").html(Number(speedSlider.value()).toFixed(1));
+  select("#contactDistVal").html(contactDistSlider.value());
+  select("#probBoostVal").html(Number(probBoostSlider.value()).toFixed(1));
+  select("#timeSpeedVal").html(Number(timeSpeedSlider.value()).toFixed(1));
+  if (scenarioSelect.value() === "COMPARE") {
+    select("#scenarioNote").html("세 시나리오의 감염자 선그래프를 한 화면에 띄워 비교합니다.");
+  } else {
+    select("#scenarioNote").html(scenarios[scenarioSelect.value()].note);
+  }
+}
+
+function onScenarioChange() {
+  updateLabels();
+  updateAssumptionTable();
+  initSimulation();
+}
+
+function currentScenario() {
+  return scenarios[scenarioSelect.value()] || scenarios.MERS;
+}
+
+function resetMetrics(initialI) {
+  metrics = {
+    cumulative: initialI,
+    peakI: initialI,
+    peakDay: 0,
+    deaths: 0,
+    recovered: 0,
+    endDay: null,
+    finalTextUpdated: false
+  };
+}
+
+function initSimulation() {
+  agents = [];
+  historyData = [];
+  allHistoryData = [];
+  simFrame = 0;
+  realStartMillis = millis();
+  isPaused = false;
+  isEnded = false;
+  compareHistories = null;
+  resetFinalGraph();
+  select("#btnPause").html("일시정지");
+  select("#btnPause").removeClass("paused");
+  select("#scenarioTitle").html(scenarioSelect.value() === "COMPARE"
+    ? "3개 시나리오 그래프 동시 비교" : currentScenario().label);
+
+  if (scenarioSelect.value() === "COMPARE") {
+    buildCompareHistories();
+    return;
+  }
+
+  const scenarioKey = scenarioSelect.value();
+  const s = currentScenario();
+  const N = int(popSlider.value());
+  const initialI = min(int(initInfSlider.value()), N);
+
+  for (let i = 0; i < N; i++) {
+    const role = chooseRole(scenarioKey);
+    const startZone = chooseStartZone(role, scenarioKey, i < initialI);
+    const p = new Agent(role, startZone);
+    p.state = i < initialI ? "I" : "S";
+    p.everInfected = p.state === "I";
+    if (scenarioKey === "MERS" && p.state === "I" && random() < s.superSpreadRate) p.superSpreader = true;
+    agents.push(p);
+  }
+
+  resetMetrics(initialI);
+  recordHistory();
+  updateInterpretation(false);
+}
+
+function chooseRole(scenarioKey) {
+  const r = random();
+  if (scenarioKey === "NIPAH_BD") {
+    if (r < 0.45) return "stay_home";
+    if (r < 0.75) return "home_community";
+    if (r < 0.90) return "hospital_visit";
+    return "hospital_worker";
+  }
+  if (scenarioKey === "NIPAH_KR") {
+    if (r < 0.30) return "stay_home";
+    if (r < 0.58) return "home_community";
+    if (r < 0.85) return "hospital_visit";
+    return "hospital_worker";
+  }
+  if (r < 0.20) return "stay_home";
+  if (r < 0.45) return "home_community";
+  if (r < 0.72) return "hospital_visit";
+  return "hospital_worker";
+}
+
+function chooseStartZone(role, scenarioKey, isInitialInfected) {
+  if (scenarioKey === "NIPAH_KR" && isInitialInfected) return "airport";
+  if (role === "hospital_worker") return "hospital";
+  return "home";
+}
+
+class Agent {
+  constructor(role, startZoneName) {
+    this.role = role;
+    this.state = "S";
+    this.timer = 0;
+    this.everInfected = false;
+    this.isolated = false;
+    this.superSpreader = false;
+
+    const z = zones[startZoneName];
+    this.x = random(z.x + 12, z.x + z.w - 12);
+    this.y = random(z.y + 24, z.y + z.h - 12);
+    this.targetZoneName = startZoneName;
+    this.pickNewTarget();
+    this.waitTimer = random(30, 120);
+  }
+
+  pickNewTarget() {
+    let choices;
+    if (this.role === "stay_home") choices = ["home"];
+    else if (this.role === "home_community") choices = ["home", "community"];
+    else if (this.role === "hospital_visit") choices = ["home", "community", "hospital"];
+    else if (this.role === "hospital_worker") choices = ["hospital", "community"];
+    else choices = ["community"];
+
+    if (this.state === "I" && this.role === "hospital_visit" && random() < 0.65) this.targetZoneName = "hospital";
+    else this.targetZoneName = random(choices);
+
+    const z = zones[this.targetZoneName];
+    this.targetX = random(z.x + 15, z.x + z.w - 15);
+    this.targetY = random(z.y + 28, z.y + z.h - 15);
+  }
+
+  update() {
+    if (this.state === "D") return;
+
+    if (this.state === "Q") {
+      this.timer += 1 / framesPerDay();
+      this.progressDisease();
+      return;
+    }
+
+    const speed = Number(speedSlider.value());
+    const dx = this.targetX - this.x;
+    const dy = this.targetY - this.y;
+    const d = sqrt(dx * dx + dy * dy);
+
+    if (d > 3) {
+      this.x += (dx / d) * speed + random(-0.08, 0.08);
+      this.y += (dy / d) * speed + random(-0.08, 0.08);
+    } else {
+      this.waitTimer--;
+      if (this.waitTimer <= 0) {
+        this.waitTimer = random(45, 160);
+        this.pickNewTarget();
+      }
+    }
+
+    this.x = constrain(this.x, 3, SIM_WIDTH - 3);
+    this.y = constrain(this.y, 3, SIM_HEIGHT - 3);
+
+    if (this.state === "E" || this.state === "I") this.timer += 1 / framesPerDay();
+    this.progressDisease();
+  }
+
+  progressDisease() {
+    const s = currentScenario();
+
+    if (this.state === "E" && this.timer >= s.incubationDays) {
+      this.state = "I";
+      this.timer = 0;
+      if (scenarioSelect.value() === "MERS" && random() < s.superSpreadRate) this.superSpreader = true;
+    }
+
+    if (this.state === "I") {
+      const qDelay = int(quarantineSlider.value());
+      if (this.timer >= qDelay && !this.isolated && random() < s.quarantineRate) {
+        this.state = "Q";
+        this.isolated = true;
+        return;
+      }
+      if (this.timer >= s.infectiousDays) finishInfection(this);
+    }
+
+    if (this.state === "Q" && this.timer >= s.infectiousDays) finishInfection(this);
+  }
+
+  infect(source) {
+    if (this.state !== "S") return;
+    this.state = "E";
+    this.timer = 0;
+    this.everInfected = true;
+    metrics.cumulative++;
+
+  }
+
+  display() {
+    const c = COLORS[this.state];
+    noStroke();
+    fill(c[0], c[1], c[2]);
+    const size = this.state === "D" ? 5 : (this.superSpreader ? 12 : 8);
+    ellipse(this.x, this.y, size, size);
+
+    if (this.superSpreader && this.state !== "D") {
+      noFill();
+      stroke(255, 80, 0);
+      strokeWeight(2);
+      ellipse(this.x, this.y, size + 7, size + 7);
+    }
+  }
+}
+
+function finishInfection(a) {
+  const s = currentScenario();
+  if (random() < s.fatalityRate) a.state = "D";
+  else a.state = "R";
+  a.isolated = false;
+  a.timer = 0;
+}
+
+function updateSimulation() {
+  for (const a of agents) a.update();
+  checkInfections();
+  updateMetrics();
+
+  if (simFrame % 10 === 0) recordHistory();
+  simFrame++;
+
+  const st = countStats();
+  if (st.E + st.I + st.Q === 0 && simFrame > 5) {
+    isEnded = true;
+    metrics.endDay = floor(simFrame / framesPerDay());
+    recordHistory();
+    updateInterpretation(true);
+    createFinalGraphImage();
+  } else if (simFrame % 60 === 0) {
+    updateInterpretation(false);
+  }
+}
+
+function checkInfections() {
+  const s = currentScenario();
+  const contactRadius = Number(contactDistSlider.value());
+
+  for (let i = 0; i < agents.length; i++) {
+    for (let j = i + 1; j < agents.length; j++) {
+      const a = agents[i], b = agents[j];
+      if (a.state === "D" || b.state === "D") continue;
+      if (a.state === "Q" || b.state === "Q") continue;
+
+      const d = dist(a.x, a.y, b.x, b.y);
+      if (d >= contactRadius) continue;
+
+      if (a.state === "I" && b.state === "S") attemptInfection(a, b, s);
+      else if (b.state === "I" && a.state === "S") attemptInfection(b, a, s);
+    }
+  }
+}
+
+function attemptInfection(infected, healthy, s) {
+  let prob = s.baseProb * zoneWeight(infected.x, infected.y, s) * Number(probBoostSlider.value());
+  if (infected.superSpreader) prob *= 2.0;
+  prob = constrain(prob, 0, 0.95);
+  if (random() < prob) healthy.infect(infected);
+}
+
+function zoneWeight(x, y, s) {
+  const zn = getZoneName(x, y);
+  if (zn === "home") return s.homeWeight;
+  if (zn === "community") return s.communityWeight;
+  if (zn === "hospital") return s.hospitalWeight;
+  if (zn === "airport") return s.airportWeight;
+  return 1.0;
+}
+
+function getZoneName(x, y) {
+  for (const name in zones) {
+    const z = zones[name];
+    if (x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h) return name;
+  }
+  return "community";
+}
+
+function countStats() {
+  const stats = { S:0, E:0, I:0, Q:0, R:0, D:0 };
+  for (const a of agents) stats[a.state]++;
+  return stats;
+}
+
+function updateMetrics() {
+  const st = countStats();
+  const active = st.I + st.Q;
+  const day = floor(simFrame / framesPerDay());
+  if (active > metrics.peakI) {
+    metrics.peakI = active;
+    metrics.peakDay = day;
+  }
+  metrics.deaths = st.D;
+  metrics.recovered = st.R;
+}
+
+function recordHistory() {
+  const st = countStats();
+  const d = { day: floor(simFrame / framesPerDay()), S:st.S, E:st.E, I:st.I, Q:st.Q, R:st.R, D:st.D };
+  allHistoryData.push(d);
+  historyData = allHistoryData.slice(max(0, allHistoryData.length - maxShownPoints));
+}
+
+function drawZones() {
+  noStroke();
+  for (const name in zones) {
+    const z = zones[name];
+    fill(z.color[0], z.color[1], z.color[2]);
+    rect(z.x, z.y, z.w, z.h, 12);
+    fill(80);
+    textSize(14); textStyle(BOLD); textAlign(LEFT, TOP);
+    text(z.label, z.x + 12, z.y + 10);
+  }
+}
+
+function drawGraphArea(y0, graphHeight) {
+  // Reposition the two existing live graphs without changing their data or series.
+  fill(250); stroke(200); strokeWeight(1); rect(0, y0, width, graphHeight);
+  if (historyData.length < 2) return;
+
+  const half = width / 2;
+  const plotWidth = half - 54;
+  const plotHeight = graphHeight - 65;
+  drawStackedGraph(38, y0 + 28, plotWidth, plotHeight);
+  if (showLineGraph.checked()) drawLineGraph(half + 38, y0 + 28, plotWidth, plotHeight);
+
+  fill(30); noStroke(); textSize(12); textStyle(BOLD); textAlign(LEFT, TOP);
+  text("누적면적그래프", 14, y0 + 8);
+  text("선그래프", half + 14, y0 + 8);
+  textStyle(NORMAL);
+
+  fill(90); textSize(10);
+  const firstDay = historyData[0].day, lastDay = historyData[historyData.length - 1].day;
+  text(`표시 구간: ${firstDay}일차 ~ ${lastDay}일차`, 14, y0 + graphHeight - 15);
+  text("※ 긴 실행에서는 최근 구간 중심으로 표시됩니다.", half + 14, y0 + graphHeight - 15);
+}
+
+function drawStackedGraph(x, y, w, h) {
+  const N = int(popSlider.value());
+  stroke(210); fill(255); rect(x, y, w, h);
+  noStroke();
+  const stepW = w / historyData.length;
+  for (let i=0;i<historyData.length;i++) {
+    const d = historyData[i];
+    let yy = y + h;
+    for (const [key,c] of [["D",COLORS.D],["R",COLORS.R],["Q",COLORS.Q],["I",COLORS.I],["E",COLORS.E],["S",COLORS.S]]) {
+      const hh = (d[key] / N) * h;
+      fill(c[0], c[1], c[2], 215);
+      rect(x + i * stepW, yy - hh, stepW + 1, hh);
+      yy -= hh;
+    }
+  }
+  drawAxisLabels(x,y,w,h,N);
+}
+
+function drawLineGraph(x, y, w, h) {
+  const N = int(popSlider.value());
+  stroke(210); fill(255); rect(x,y,w,h);
+  drawSeries(x,y,w,h,"E",COLORS.E,N);
+  drawSeries(x,y,w,h,"I",COLORS.I,N);
+  drawSeries(x,y,w,h,"Q",COLORS.Q,N);
+  drawSeries(x,y,w,h,"D",COLORS.D,N);
+  drawAxisLabels(x,y,w,h,N);
+  const last = historyData[historyData.length-1];
+  noStroke(); textSize(11); textAlign(LEFT,TOP);
+  fill(COLORS.E); text(`E ${last.E}`, x+w-55, y+12);
+  fill(COLORS.I); text(`I ${last.I}`, x+w-55, y+28);
+  fill(COLORS.Q); text(`Q ${last.Q}`, x+w-55, y+44);
+  fill(COLORS.D); text(`D ${last.D}`, x+w-55, y+60);
+}
+
+function drawSeries(x,y,w,h,key,c,N) {
+  noFill(); stroke(c[0],c[1],c[2]); strokeWeight(2); beginShape();
+  for (let i=0;i<historyData.length;i++) {
+    const px = map(i,0,historyData.length-1,x,x+w);
+    const py = map(historyData[i][key],0,N,y+h,y);
+    vertex(px,py);
+  }
+  endShape();
+}
+
+function drawAxisLabels(x,y,w,h,maxVal) {
+  fill(80); noStroke(); textSize(10); textAlign(RIGHT,CENTER);
+  text(maxVal, x-4, y);
+  text(Math.round(maxVal/2), x-4, y+h/2);
+  text("0", x-4, y+h);
+  textAlign(CENTER,TOP);
+  if (historyData.length > 0) {
+    text(`${historyData[0].day}일`, x, y+h+4);
+    text(`${historyData[historyData.length-1].day}일`, x+w, y+h+4);
+  }
+}
+
+function updatePanels() {
+  const st = countStats();
+  select("#statS").html(st.S); select("#statE").html(st.E); select("#statI").html(st.I);
+  select("#statQ").html(st.Q); select("#statR").html(st.R); select("#statD").html(st.D);
+  select("#realTimeText").html(formatElapsed());
+  select("#simDayText").html(`${floor(simFrame / framesPerDay())}일차`);
+  select("#runStatus").html(isEnded ? "종식됨" : (isPaused ? "일시정지" : "진행 중"));
+  select("#metricCumulative").html(metrics.cumulative);
+  select("#metricPeakI").html(metrics.peakI);
+  select("#metricPeakDay").html(metrics.peakDay);
+  select("#metricEndDay").html(metrics.endDay === null ? "-" : `${metrics.endDay}일차`);
+  select("#metricDeaths").html(metrics.deaths);
+  select("#metricRecovered").html(metrics.recovered);
+}
+
+function formatElapsed() {
+  const sec = floor((millis() - realStartMillis) / 1000);
+  return nf(floor(sec/60),2) + ":" + nf(sec%60,2);
+}
+
+function togglePause() {
+  if (isEnded) return;
+  isPaused = !isPaused;
+  const btn = select("#btnPause");
+  if (isPaused) { btn.html("재개"); btn.addClass("paused"); }
+  else { btn.html("일시정지"); btn.removeClass("paused"); }
+}
+
+function updateAssumptionTable() {
+  const mode = scenarioSelect.value();
+  if (mode === "COMPARE") {
+    let html = `<table><tr><th>시나리오</th><th>감염확률</th><th>잠복기</th><th>치명률</th><th>격리율</th></tr>`;
+    for (const k of ["MERS","NIPAH_BD","NIPAH_KR"]) {
+      const s = scenarios[k];
+      html += `<tr><td>${k}</td><td>${s.baseProb}</td><td>${s.incubationDays}일</td><td>${Math.round(s.fatalityRate*100)}%</td><td>${Math.round(s.quarantineRate*100)}%</td></tr>`;
+    }
+    html += `</table>`;
+    select("#assumptionTable").html(html);
+    return;
+  }
+  const s = currentScenario();
+  select("#assumptionTable").html(`
+  <table>
+    <tr><th>항목</th><th>가정값</th></tr>
+    <tr><td>기본 감염 확률</td><td>${s.baseProb}</td></tr>
+    <tr><td>잠복기</td><td>${s.incubationDays}일</td></tr>
+    <tr><td>전염 가능 기간</td><td>${s.infectiousDays}일</td></tr>
+    <tr><td>치명률</td><td>${Math.round(s.fatalityRate*100)}%</td></tr>
+    <tr><td>가족/가정 가중치</td><td>${s.homeWeight}</td></tr>
+    <tr><td>지역사회 가중치</td><td>${s.communityWeight}</td></tr>
+    <tr><td>병원 가중치</td><td>${s.hospitalWeight}</td></tr>
+    <tr><td>격리 성공률</td><td>${Math.round(s.quarantineRate*100)}%</td></tr>
+  </table>`);
+}
+
+function updateInterpretation(finalized) {
+  if (scenarioSelect.value() === "COMPARE") return;
+  const sKey = scenarioSelect.value();
+  const N = int(popSlider.value());
+  const infRate = metrics.cumulative / N;
+  const deathRate = metrics.deaths / N;
+  let level = "제한적 확산";
+  if (infRate >= 0.6) level = "대규모 확산";
+  else if (infRate >= 0.25) level = "중간 규모 확산";
+
+  let cause = "";
+  if (metrics.peakDay <= 5 && metrics.peakI > int(initInfSlider.value()) * 2) cause = "초기 감염 증가 속도가 빠르게 나타났습니다.";
+  else if (metrics.peakI <= int(initInfSlider.value()) + 2) cause = "초기 감염자 주변에서 크게 번지지 않고 제한되었습니다.";
+  else cause = "일정 기간 전파가 이어졌지만 조건에 따라 확산 폭이 달라질 수 있습니다.";
+
+  let scenarioText = "";
+  if (sKey === "MERS") scenarioText = "MERS형은 병원 구역 가중치가 높기 때문에 병원 방문자나 병원 종사자 주변에서 감염이 커질 수 있습니다.";
+  if (sKey === "NIPAH_BD") scenarioText = "Nipah 방글라데시형은 가족/가정 가중치와 치명률이 높아 가정 간병·밀접 접촉의 영향이 크게 나타나는 구조입니다.";
+  if (sKey === "NIPAH_KR") scenarioText = "Nipah 한국 유입 시나리오는 지역사회 전파를 낮게 두고 격리율을 높게 설정했기 때문에 조기 격리 시 확산이 제한되는지 확인하는 모델입니다.";
+
+  const endText = finalized ? ` 종식 날짜는 ${metrics.endDay}일차로 나타났습니다.` : " 아직 진행 중이므로 최종 해석은 종식 후 달라질 수 있습니다.";
+  const text = `
+    <b>${level}</b>으로 해석됩니다.<br>
+    누적 감염자는 ${metrics.cumulative}명(${Math.round(infRate*100)}%), 최대 동시 감염자는 ${metrics.peakI}명, 정점은 ${metrics.peakDay}일차입니다.${endText}<br>
+    ${cause}<br>
+    ${scenarioText}<br>
+    <span class="small">※ 이 해석은 이번 실행 결과에 따라 자동 생성된 문장입니다. 같은 조건이어도 무작위 이동과 확률 때문에 실행할 때마다 달라질 수 있습니다.</span>
+  `;
+  select("#interpretationBox").html(text);
+}
+
+function buildCompareHistories() {
+  for (const id of ["statS","statE","statI","statQ","statR","statD",
+    "metricCumulative","metricPeakI","metricPeakDay","metricEndDay","metricDeaths","metricRecovered"]) {
+    select("#" + id).html("—");
+  }
+  select("#realTimeText").html("—");
+  select("#simDayText").html("—");
+  select("#runStatus").html("비교 모드");
+  document.getElementById("finalGraphPlaceholder").innerHTML =
+    "개별 시나리오가 종식되면<br>전체 기간의 최종 그래프가 표시됩니다.";
+  compareHistories = {};
+  for (const key of ["MERS","NIPAH_BD","NIPAH_KR"]) compareHistories[key] = runFastHistory(key);
+  select("#interpretationBox").html("3개 시나리오 비교 모드에서는 같은 조건으로 생성한 세 감염자 선그래프를 비교합니다. 개별 결과 해석은 각 시나리오를 선택해 실행하면 표시됩니다.");
+}
+
+function runFastHistory(key) {
+  const s = scenarios[key];
+  const N = int(popSlider.value());
+  const initI = int(initInfSlider.value());
+  const qDelay = int(quarantineSlider.value());
+  let S = N - initI, E = [], I = [], Q = [], R = 0, D = 0;
+  E.push({count:0, day:0});
+  I.push({count:initI, day:0});
+  let out = [];
+  for (let day=0; day<=60; day++) {
+    const activeI = I.reduce((a,b)=>a+b.count,0);
+    const activeQ = Q.reduce((a,b)=>a+b.count,0);
+    out.push({day, I:activeI+activeQ, D, R});
+    if (S + E.reduce((a,b)=>a+b.count,0) + activeI + activeQ === 0) break;
+
+    const avgW = (s.homeWeight+s.communityWeight+s.hospitalWeight)/3;
+    const isolationEffect = day >= qDelay ? (1 - s.quarantineRate*0.75) : 1;
+    let force = s.baseProb * avgW * Number(probBoostSlider.value()) * (Number(contactDistSlider.value())/10) * isolationEffect * (activeI / max(1,N));
+    force = constrain(force,0,0.9);
+    let newE=0;
+    for(let i=0;i<S;i++) if(Math.random()<force) newE++;
+    S -= newE;
+    E.push({count:newE, day:0});
+
+    for (const e of E) e.day++;
+    const matured = E.filter(e=>e.day>=s.incubationDays).reduce((a,b)=>a+b.count,0);
+    E = E.filter(e=>e.day<s.incubationDays);
+    if (matured>0) I.push({count:matured, day:0});
+
+    for (const i of I) i.day++;
+    const toQ = [];
+    const remainI = [];
+    for (const item of I) {
+      if (item.day>=qDelay && Math.random()<s.quarantineRate) toQ.push({count:item.count, day:item.day});
+      else remainI.push(item);
+    }
+    I = remainI;
+    Q.push(...toQ);
+
+    const leavingI = I.filter(i=>i.day>=s.infectiousDays);
+    I = I.filter(i=>i.day<s.infectiousDays);
+    const leavingQ = Q.filter(q=>q.day>=s.infectiousDays);
+    Q = Q.filter(q=>q.day<s.infectiousDays);
+    const leaving = leavingI.concat(leavingQ).reduce((a,b)=>a+b.count,0);
+    for(let i=0;i<leaving;i++) {
+      if(Math.random()<s.fatalityRate) D++;
+      else R++;
+    }
+  }
+  return out;
+}
+
+function drawCompareMode() {
+  background(255);
+  fill(30); noStroke(); textAlign(LEFT,TOP); textSize(18); textStyle(BOLD);
+  text("3개 시나리오 감염자 그래프 동시 비교",24,22);
+  textStyle(NORMAL); textSize(13);
+  text("같은 조건에서 MERS형, Nipah 방글라데시형, Nipah 한국 유입 시나리오의 감염자 수 변화를 한 화면에 비교합니다.",24,52);
+
+  if (!compareHistories) buildCompareHistories();
+
+  const x=60,y=100,w=690,h=520;
+  stroke(210); fill(255); rect(x,y,w,h);
+  const maxY = max(1, ...Object.values(compareHistories).flat().map(d=>d.I));
+  const maxDay = max(1, ...Object.values(compareHistories).flat().map(d=>d.day));
+
+  const colors = {MERS:[220,53,69],NIPAH_BD:[156,39,176],NIPAH_KR:[0,123,255]};
+  for (const key of ["MERS","NIPAH_BD","NIPAH_KR"]) {
+    const arr = compareHistories[key];
+    const c = colors[key];
+    noFill(); stroke(c[0],c[1],c[2]); strokeWeight(2.5); beginShape();
+    for (const d of arr) vertex(map(d.day,0,maxDay,x,x+w), map(d.I,0,maxY,y+h,y));
+    endShape();
+  }
+
+  fill(80); noStroke(); textSize(11); textAlign(RIGHT,CENTER);
+  text(maxY, x-6, y); text(Math.round(maxY/2), x-6, y+h/2); text("0", x-6, y+h);
+  textAlign(CENTER,TOP); text("0일", x, y+h+6); text(`${maxDay}일`, x+w, y+h+6);
+
+  let ly = y+15;
+  for (const key of ["MERS","NIPAH_BD","NIPAH_KR"]) {
+    const c=colors[key]; fill(c[0],c[1],c[2]); noStroke(); rect(x+w-180, ly, 14, 8);
+    fill(30); textAlign(LEFT,CENTER); text(key, x+w-158, ly+4); ly += 20;
+  }
+}
+
+// The final chart is rendered once, only at natural extinction, from the full history.
+// An <img> holds the PNG, so pause/resume, live charts and display toggles cannot animate it.
+function resetFinalGraph() {
+  const image = document.getElementById("finalGraphImage");
+  image.hidden = true;
+  image.removeAttribute("src");
+  const placeholder = document.getElementById("finalGraphPlaceholder");
+  placeholder.hidden = false;
+  placeholder.innerHTML = "시뮬레이션이 종식되면<br>처음부터 끝까지의 선그래프가<br>고정 이미지로 표시됩니다.";
+  const caption = document.getElementById("finalGraphCaption");
+  caption.hidden = true;
+  caption.textContent = "";
+}
+
+function createFinalGraphImage() {
+  if (!isEnded || allHistoryData.length === 0) return;
+  const records = allHistoryData;
+  const last = records[records.length - 1];
+  const keys = ["S", "E", "I", "Q", "R", "D"];
+  const names = {S:"건강", E:"잠복", I:"감염", Q:"격리", R:"회복", D:"사망"};
+  const population = keys.reduce((sum, key) => sum + records[0][key], 0);
+  const maxDay = Math.max(1, ...records.map(d => d.day));
+  const endDay = last.day;
+  const graph = document.createElement("canvas");
+  graph.width = 1080;
+  graph.height = 720;
+  const ctx = graph.getContext("2d");
+  const font = '"Malgun Gothic", "Noto Sans KR", sans-serif';
+  const plot = {x:96, y:106, w:918, h:404};
+  const px = day => plot.x + day / maxDay * plot.w;
+  const py = count => plot.y + plot.h - count / Math.max(1, population) * plot.h;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, graph.width, graph.height);
+  ctx.font = `bold 30px ${font}`;
+  ctx.fillStyle = "#222";
+  ctx.fillText(`전체 기간 · 0일차 ~ ${endDay}일차`, 38, 44);
+  ctx.font = `24px ${font}`;
+  ctx.fillStyle = "#596575";
+  ctx.fillText("인원 (명)", 38, 86);
+  ctx.textAlign = "right";
+  ctx.fillText(`전체 인구 ${population}명`, 1020, 86);
+
+  // Draw all saved points, including the early period no longer visible in the live graph.
+  for (let i = 0; i <= 4; i++) {
+    const count = Math.round(population * i / 4);
+    const y = py(count);
+    ctx.strokeStyle = "#e2e7ee"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(plot.x, y); ctx.lineTo(plot.x + plot.w, y); ctx.stroke();
+    ctx.fillStyle = "#596575"; ctx.textAlign = "right";
+    ctx.fillText(String(count), plot.x - 14, y + 8);
+  }
+  const days = [0];
+  const dayStep = Math.max(1, Math.ceil(maxDay / 5));
+  for (let day = dayStep; day < endDay; day += dayStep) {
+    if (endDay - day >= dayStep * 0.55) days.push(day);
+  }
+  if (endDay > 0) days.push(endDay);
+  for (const day of days) {
+    const x = px(day);
+    ctx.strokeStyle = "#eef1f5"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, plot.y); ctx.lineTo(x, plot.y + plot.h); ctx.stroke();
+    ctx.fillStyle = "#596575"; ctx.textAlign = "center";
+    ctx.fillText(String(day), x, plot.y + plot.h + 34);
+  }
+  ctx.strokeStyle = "#9da8b7"; ctx.lineWidth = 2;
+  ctx.strokeRect(plot.x, plot.y, plot.w, plot.h);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(plot.x - 3, plot.y - 3, plot.w + 6, plot.h + 6); ctx.clip();
+  for (const key of keys) {
+    ctx.strokeStyle = `rgb(${COLORS[key].join(",")})`;
+    ctx.lineWidth = 4; ctx.lineJoin = "round";
+    ctx.beginPath();
+    records.forEach((d, i) => {
+      if (i === 0) ctx.moveTo(px(d.day), py(d[key]));
+      else ctx.lineTo(px(d.day), py(d[key]));
+    });
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.textAlign = "right"; ctx.fillStyle = "#596575";
+  ctx.fillText("날짜 (일)", plot.x + plot.w, 582);
+  ctx.font = `26px ${font}`;
+  keys.forEach((key, i) => {
+    const x = 38 + (i % 3) * 345;
+    const y = 626 + Math.floor(i / 3) * 47;
+    ctx.strokeStyle = `rgb(${COLORS[key].join(",")})`; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x, y - 8); ctx.lineTo(x + 36, y - 8); ctx.stroke();
+    ctx.fillStyle = "#334155"; ctx.textAlign = "left";
+    ctx.fillText(`${names[key]} ${key} · ${last[key]}명`, x + 48, y);
+  });
+  const image = document.getElementById("finalGraphImage");
+  image.src = graph.toDataURL("image/png");
+  image.alt = `0일차부터 ${endDay}일차 종식까지의 전체 상태 변화. ` +
+    keys.map(key => `${names[key]} ${last[key]}명`).join(", ");
+  image.hidden = false;
+  document.getElementById("finalGraphPlaceholder").hidden = true;
+  const caption = document.getElementById("finalGraphCaption");
+  caption.textContent = "0일차부터 종식일까지의 전체 기록 · 범례 숫자는 최종 인원입니다.";
+  caption.hidden = false;
+}
+
+</script>
+</body>
+</html>
