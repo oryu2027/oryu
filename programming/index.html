@@ -173,6 +173,37 @@ body:has(.player[open]){overflow:hidden}
 .player iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
 @media(prefers-reduced-motion:reduce){.like.pop .dot{animation:none}.chips a,.run,.mon>svg,.mon>img{transition:none}.mon.play:hover>img,.mon.play:hover>svg,.mon.play:hover .run{transform:none}}
 
+/* ── 선착순 선물 이벤트 ── */
+.evt{display:flex;align-items:center;gap:12px;max-width:44em;margin:22px auto 0;padding:12px 14px 12px 12px;border-radius:16px;background:#fff3cc;color:#3b2b00;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.evt .gift{flex:none;width:42px;height:42px}
+.evt .et{flex:1;display:grid;gap:2px;font-size:15px;line-height:1.45}
+.evt .et b{font-size:16px}
+.evt button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#c8233a;color:#fff;font-weight:700}
+.evt button:focus-visible{outline:3px solid #3b2b00;outline-offset:2px}
+.acts .like{margin-inline-end:0}
+.lmsg{flex:1;font-size:13px;line-height:1.35;color:var(--mute);opacity:0;transition:opacity .2s}
+.lmsg.on{opacity:1}
+.entry{width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:20px;background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.entry::backdrop{background:rgba(8,14,30,.6)}
+.entry .eb{display:grid;gap:12px;padding:24px 22px 20px}
+.entry h2{font:400 26px/1.15 var(--fd)}
+.entry .eleft{justify-self:start;padding:4px 12px;border-radius:999px;background:var(--redbg);color:var(--redtx);font-size:14px;font-weight:700}
+.entry .etext{font-size:15px;color:var(--mute)}
+.entry .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.entry label{display:grid;gap:4px;font-size:14px;font-weight:700}
+.entry input{width:100%;min-height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:12px;background:transparent;font-size:16px;font-weight:400}
+.entry input:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.entry .fine{font-size:13px;color:var(--mute)}
+.entry .emsg{min-height:1.4em;font-size:14px;font-weight:700;color:var(--redtx)}
+.entry .ebtn{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.entry .ebtn button{min-height:46px;padding:0 18px;border-radius:12px;font-weight:700}
+.entry .later{border:1.5px solid var(--line);background:transparent}
+.entry .go{border:0;background:#c8233a;color:#fff}
+.entry .go:disabled{opacity:.6;cursor:wait}
+.entry .big{font:400 clamp(40px,12vw,56px)/1 var(--fd);color:var(--red)}
+@media(max-width:960px){.evt{margin-left:0;margin-right:0}}
+@media(max-width:520px){.evt{flex-wrap:wrap}.evt button{width:100%}}
+
 /* ── 크리스마스 장식: 아래 <script>의 SEASON 값으로 켜고 끕니다(기본은 12월에만) ──
    IDEA    눈 내리는 밤의 크리스마스 장터. 머리띠에 꼬마전구 줄, 눈 쌓인 모니터, 눈 언덕에 선 부스
    COLOUR  호랑가시 초록 띠 · 눈 바탕 · 열매 빨강(좋아요·팀 번호) · 전구 금색 / 응원 쪽지 빨강, 소감 쪽지 초록 */
@@ -235,6 +266,11 @@ body:has(.player[open]){overflow:hidden}
     <h1>팀 프로젝트 작품전</h1>
     <p class="greet xm">메리 크리스마스!</p>
     <p class="lede">세 팀이 한 학기 동안 기획하고 코딩한 작품을 소개합니다. 작품을 둘러보고 좋아요를 누르거나, 친구들에게 응원과 소감을 남겨 주세요.</p>
+    <div class="evt" id="evt" hidden>
+      <svg class="gift" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path d="M8 21h32v20a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3z" fill="#d42b3a"/><rect x="5" y="13" width="38" height="9" rx="2.5" fill="#ec4b5d"/><path d="M21 13h6v31h-6z" fill="#ffd34d"/><path d="M24 13c-3-7-11-9-12-4s7 5 12 4zm0 0c3-7 11-9 12-4s-7 5-12 4z" fill="none" stroke="#ffd34d" stroke-width="3" stroke-linejoin="round"/></svg>
+      <p class="et"><b id="evt-h">선물 이벤트</b><span id="evt-t"></span></p>
+      <button type="button" id="evt-go" hidden>학번·이름 남기기</button>
+    </div>
     <div class="hrow">
       <p class="pill" id="mode"><span class="led" aria-hidden="true"></span>미리보기 모드 · 좋아요와 댓글이 지금은 이 브라우저에만 저장돼요</p>
       <p class="pill ghost" id="sample" hidden></p>
@@ -264,10 +300,38 @@ body:has(.player[open]){overflow:hidden}
   <div class="pbar"><b id="ptitle"></b><span class="phint" id="phint"></span><button type="button" id="pclose">닫기</button></div>
   <iframe id="pframe" title="작품 실행 화면" allow="autoplay; fullscreen"></iframe>
 </dialog>
+<dialog class="entry" id="entry" aria-labelledby="entry-h">
+  <form class="eb" id="ef" novalidate>
+    <h2 id="entry-h">선착순 선물 이벤트</h2>
+    <p class="eleft" id="eleft"></p>
+    <p class="etext">좋아요를 눌러 주셔서 고마워요! 학번과 이름을 남기면 오늘 선착순 안에 들었는지 바로 알려 드려요.</p>
+    <div class="two">
+      <label for="esid">학번<input id="esid" name="sid" type="text" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="예: 20315"></label>
+      <label for="ename">이름<input id="ename" name="name" type="text" maxlength="20" autocomplete="off" placeholder="이름"></label>
+    </div>
+    <p class="fine">학번과 이름은 선물 전달에만 쓰고 선생님만 봐요. 선물을 전달한 뒤에는 지워요.</p>
+    <p class="emsg" id="emsg" role="alert"></p>
+    <div class="ebtn"><button type="button" class="later" id="elater">다음에 할게요</button><button type="submit" class="go" id="ego">참여하기</button></div>
+  </form>
+  <div class="eb" id="edone" hidden>
+    <h2>선착순 선물 이벤트</h2>
+    <p class="big" id="ebig"></p>
+    <p id="eres"></p>
+    <div class="ebtn"><button type="button" class="go" id="eok">확인</button></div>
+  </div>
+</dialog>
 <p class="sr" id="live" aria-live="polite"></p>
 
 <script>
 {
+/* ── 공유 저장소 주소 ──────────────────────────────────────────────
+   Apps Script 웹 앱 주소(https://script.google.com/macros/s/…/exec)를 아래 따옴표 안에 붙여 넣으면
+   좋아요·응원 댓글이 모두에게 같은 내용으로 보이고, 선착순 선물 이벤트가 열립니다.
+   비워 두면 '미리보기 모드'로, 좋아요와 댓글이 이 브라우저에만 저장됩니다. */
+const API_URL = '';
+/* 선물 이벤트 일정. 실제 판정(시간·선착순)은 Apps Script가 하고, 여기 값은 연결 전 안내에만 씁니다 */
+const EVENT = { days:['2026-12-22', '2026-12-23', '2026-12-24'], start:7, end:13, cap:50 };
+
 /* ── 팀 정보: 이 배열만 고치면 화면이 바뀝니다 ──────────────────────
    name      : 팀 이름. 비우면 '1팀 by 팀원 이름'으로 표시
    members   : [이름, 역할]. 역할을 적으면 '역할' 줄에 나옵니다
@@ -311,27 +375,74 @@ const KIND = { cheer:'응원', review:'소감' };
 const HINT = { cheer:'응원의 한마디를 남겨 주세요', review:'작품을 보고 느낀 점을 남겨 주세요' };
 const LIMIT = 4, MAXLEN = 200;
 
-/* 이 기기에서만 기억하는 것: 내 이름, 내가 누른 좋아요, 내가 쓴 댓글 */
+/* 이 기기에서만 기억하는 것: 기기 번호, 내 이름, 오늘 누른 좋아요, 내가 쓴 댓글, 오늘 이벤트 참여 */
 const getLS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch (_) { return d; } };
 const setLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
 const ME = 'oryu-prog-me-v1', DATA = 'oryu-prog-data-v1';
-const me = Object.assign({ name:'', liked:{}, mine:[] }, getLS(ME, {}));
+const me = Object.assign({ name:'', liked:{}, mine:[], keys:{}, entry:null, skip:'' }, getLS(ME, {}));
 if (!Array.isArray(me.mine)) me.mine = [];
 if (!me.liked || typeof me.liked !== 'object') me.liked = {};
+if (!me.keys || typeof me.keys !== 'object') me.keys = {};
+if (!/^[a-z0-9]{8,40}$/.test(me.device || '')) me.device = 'd' + Array.from(crypto.getRandomValues(new Uint8Array(15)), b => (b % 36).toString(36)).join('');
 const saveMe = () => setLS(ME, me);
+saveMe();
 const clean = c => ({ id:String(c.id), team:String(c.team), name:String(c.name || '').slice(0, 12), kind:c.kind === 'review' ? 'review' : 'cheer', text:String(c.text || '').slice(0, MAXLEN), ts:+c.ts || Date.now() });
 
-/* 저장소 — 지금은 '미리보기' 방식이라 좋아요·댓글이 이 브라우저에만 남습니다.
-   학생 모두가 서로의 댓글을 보게 하려면 공유 저장소(예: 구글 시트 + Apps Script)로
-   load · like · add · remove 네 함수만 바꾸면 됩니다. 화면 코드는 그대로 씁니다. */
-const store = {
+/* 날짜와 시각은 한국 시간. 공유 저장소에 연결되면 그쪽 시계를 기준으로 셉니다 */
+let skew = 0;
+const seoul = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Seoul', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
+function kst() { const p = {}; seoul.formatToParts(Date.now() + skew).forEach(x => { p[x.type] = x.value; }); return { day:`${p.year}-${p.month}-${p.day}`, min:(+p.hour % 24) * 60 + +p.minute }; }
+const today = () => kst().day;
+const likedToday = id => me.liked[id] === today();
+const ev = { cfg:EVENT, test:false, count:0, day:'' };
+
+/* 저장소 — API_URL이 비어 있으면 '미리보기'(이 브라우저에만 저장), 있으면 구글 시트에 모읍니다.
+   좋아요는 한 기기에서 팀마다 하루에 한 번(하루 최대 3팀) 누를 수 있습니다. */
+const local = {
   shared: false,
   data: { likes:{}, comments:[] },
   async load() { const d = getLS(DATA, {}); this.data = { likes: d.likes && typeof d.likes === 'object' ? d.likes : {}, comments: Array.isArray(d.comments) ? d.comments.map(clean) : [] }; },
-  async like(team, on) { const l = this.data.likes; l[team] = Math.max(0, (+l[team] || 0) + (on ? 1 : -1)); setLS(DATA, this.data); },
+  async like(team) { const l = this.data.likes; l[team] = (+l[team] || 0) + 1; setLS(DATA, this.data); return { ok:true, count:l[team], day:today() }; },
+  async enter() { return { ok:false, reason:'preview' }; },
   async add(c) { c = clean(c); this.data.comments.push(c); setLS(DATA, this.data); return c; },
   async remove(id) { this.data.comments = this.data.comments.filter(c => c.id !== id); setLS(DATA, this.data); }
 };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const remote = {
+  shared: true,
+  data: { likes:{}, comments:[] },
+  async call(body, tries = 3) {
+    for (let i = 1; ; i++) {
+      try {
+        const r = await fetch(body ? API_URL : `${API_URL}${API_URL.includes('?') ? '&' : '?'}t=${Date.now()}`, body ? { method:'POST', body:JSON.stringify(body) } : { cache:'no-store' });
+        const j = await r.json();
+        if (j && j.reason === 'busy') throw new Error('busy');
+        return j || {};
+      } catch (err) {
+        if (i >= tries) throw err;
+        await wait(500 * i + Math.random() * 500);
+      }
+    }
+  },
+  async load() {
+    const j = await this.call(null);
+    if (!j.ok) throw new Error('load');
+    skew = (+j.now || Date.now()) - Date.now();
+    this.data = { likes: j.likes && typeof j.likes === 'object' ? j.likes : {}, comments: Array.isArray(j.comments) ? j.comments.map(clean) : [] };
+    if (j.event) Object.assign(ev, { cfg:{ days:j.event.days, start:+j.event.start, end:+j.event.end, cap:+j.event.cap }, test:!!j.event.test, count:+j.event.count || 0, day:String(j.today || '') });
+  },
+  async like(team) { const j = await this.call({ a:'like', team, device:me.device }); if (!j.ok) throw new Error(j.reason || 'like'); this.data.likes[team] = +j.count || 0; return j; },
+  async enter(sid, name) { return this.call({ a:'enter', device:me.device, sid, name }); },
+  async add(c) {
+    const j = await this.call({ a:'comment', device:me.device, cid:c.id, team:c.team, kind:c.kind, name:c.name, text:c.text });
+    if (!j.ok || !j.comment) throw new Error(j.reason || 'add');
+    const cm = clean(j.comment); me.keys[cm.id] = j.key;
+    if (!j.comment.hidden && !this.data.comments.some(x => x.id === cm.id)) this.data.comments.push(cm);
+    return Object.assign(cm, { hidden:!!j.comment.hidden });
+  },
+  async remove(id) { const j = await this.call({ a:'remove', device:me.device, id, key:me.keys[id] || '' }); if (!j.ok) throw new Error(j.reason || 'remove'); this.data.comments = this.data.comments.filter(c => c.id !== id); delete me.keys[id]; }
+};
+const store = API_URL ? remote : local;
 
 const PH = `<div class="ph"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-5 4 4 3-3 4 4"/></svg><span>작품 화면 준비 중</span></div>`;
 const HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3s-7.6-4.6-7.6-10.3A4.3 4.3 0 0 1 12 7.5a4.3 4.3 0 0 1 7.6 2.5c0 5.7-7.6 10.3-7.6 10.3z"/></svg>`;
@@ -357,7 +468,7 @@ function booth(t) {
     ${t.learned ? `<div class="learn"><b>배운 점</b><p>${esc(t.learned)}</p></div>` : ''}</div>
   <dl class="meta">${roles.length ? `<dt>역할</dt><dd><ul class="mem">${roles.map(([n, r]) => `<li><b>${esc(n)}</b>${esc(r)}</li>`).join('')}</ul></dd>` : ''}
     <dt>기술</dt><dd><ul class="tags">${t.stack.map(s => `<li>${esc(s)}</li>`).join('')}</ul></dd></dl>
-  <div class="acts"><button class="like" type="button" data-like="${id}" aria-pressed="false"><span class="dot">${HEART}</span>좋아요 <b class="n">0</b></button>
+  <div class="acts"><button class="like" type="button" data-like="${id}" aria-pressed="false"><span class="dot">${HEART}</span>좋아요 <b class="n">0</b></button><span class="lmsg" aria-hidden="true"></span>
     ${code ? `<a class="lk" href="${esc(code)}" target="_blank" rel="noopener">코드 보기${OUT}</a>` : ''}</div>
   <section class="talk" aria-labelledby="${id}-c"><h3 id="${id}-c">응원 게시판 <span class="cnt">0</span></h3>
     <form class="cf" data-team="${id}" novalidate>
@@ -384,7 +495,8 @@ const say = m => { live.textContent = ''; setTimeout(() => { live.textContent = 
 function renderTeam(id) {
   const el = document.getElementById(id); if (!el) return;
   const lb = $('.like', el), list = store.data.comments.filter(c => c.team === id).sort((a, b) => b.ts - a.ts);
-  lb.setAttribute('aria-pressed', me.liked[id] ? 'true' : 'false');
+  lb.setAttribute('aria-pressed', likedToday(id) ? 'true' : 'false');
+  lb.title = likedToday(id) ? '오늘 좋아요를 눌렀어요. 내일 또 누를 수 있어요.' : '';
   $('.n', lb).textContent = +store.data.likes[id] || 0;
   $('.cnt', el).textContent = list.length;
   const shown = open.has(id) ? list : list.slice(0, LIMIT);
@@ -437,12 +549,18 @@ board.addEventListener('click', async e => {
   if (pa) { if (e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) { e.preventDefault(); play(pa); } return; }
   const lb = e.target.closest('[data-like]');
   if (lb) {
-    const id = lb.dataset.like, on = !me.liked[id], t = TEAMS.find(x => x.id === id);
-    try { await store.like(id, on); } catch (_) { say('좋아요를 저장하지 못했어요.'); return; }
-    if (on) me.liked[id] = true; else delete me.liked[id];
-    saveMe(); renderTeam(id);
-    if (on) { lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop'); }
-    say(on ? `${t.no} 작품에 좋아요를 눌렀어요.` : '좋아요를 취소했어요.');
+    const id = lb.dataset.like, t = TEAMS.find(x => x.id === id);
+    if (likedToday(id)) { flash(lb, '오늘은 이미 눌렀어요. 내일 또 눌러 주세요!'); say('오늘은 이미 좋아요를 눌렀어요.'); return; }
+    if (lb.dataset.busy) return;
+    lb.dataset.busy = '1';
+    try {
+      const r = await store.like(id);
+      me.liked[id] = r.day || today(); saveMe(); renderTeam(id);
+      lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop');
+      say(`${t.no} 작품에 좋아요를 눌렀어요.`);
+      renderEvent(); maybeAsk();
+    } catch (_) { flash(lb, '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'); say('좋아요를 저장하지 못했어요.'); }
+    delete lb.dataset.busy;
     return;
   }
   const mb = e.target.closest('[data-more]');
@@ -477,6 +595,7 @@ board.addEventListener('submit', async e => {
     board.querySelectorAll('input[name=who]').forEach(i => { if (!i.value.trim()) i.value = name; });
     f.elements.msg.value = ''; len(f); open.delete(id); renderTeam(id);
     say(`${t.no}에 ${KIND[kind]} 댓글을 남겼어요.`);
+    if (c.hidden) err.textContent = '남겼어요. 선생님이 확인한 뒤에 보여요.';
   } catch (_) { err.textContent = '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.'; }
   btn.disabled = false;
 });
@@ -523,12 +642,112 @@ const fromHash = () => { const i = TEAMS.findIndex(t => '#' + t.id === location.
 addEventListener('hashchange', fromHash);
 sync();
 
+/* 좋아요 버튼 옆에 잠깐 보이는 안내 */
+function flash(lb, m) { const s = lb.parentNode.querySelector('.lmsg'); if (!s) return; s.textContent = m; s.classList.add('on'); clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('on'), 2600); }
+
+/* ── 선착순 선물 이벤트 ── */
+const DOW = '일월화수목금토';
+const md = d => { const [y, m, dd] = d.split('-').map(Number); return `${m}월 ${dd}일(${DOW[new Date(Date.UTC(y, m - 1, dd)).getUTCDay()]})`; };
+const hh = h => h < 12 ? `오전 ${h}시` : h === 12 ? '낮 12시' : `오후 ${h - 12}시`;
+const nextDay = () => ev.cfg.days.find(d => d > today());
+function phaseNow() {
+  const E = ev.cfg, { day, min } = kst(), first = E.days[0], last = E.days[E.days.length - 1], s = E.start * 60, e = E.end * 60;
+  const full = ev.day === day && ev.count >= E.cap;
+  if (ev.test) return full ? 'full' : 'open';
+  if (day < first) return 'before';
+  if (day > last || (day === last && min >= e)) return 'after';
+  if (!E.days.includes(day)) return 'off';
+  if (min < s) return 'wait';
+  if (min >= e) return 'done';
+  return full ? 'full' : 'open';
+}
+function renderEvent() {
+  const box = $('#evt'), E = ev.cfg, p = phaseNow(), d = today(), last = E.days[E.days.length - 1], nd = nextDay();
+  if (d.slice(0, 7) > last.slice(0, 7)) { box.hidden = true; return; }
+  const mine = me.entry && me.entry.day === d ? me.entry.order : 0;
+  const left = Math.max(0, E.cap - (ev.day === d ? ev.count : 0));
+  const range = `${md(E.days[0])}~${E.days[0].slice(0, 7) === last.slice(0, 7) ? md(last).replace(/^\d+월 /, '') : md(last)}`;
+  let h = '선물 이벤트', t = `${range} 매일 ${hh(E.start)}~${hh(E.end)}, 좋아요를 누르고 학번·이름을 남긴 선착순 ${E.cap}명에게 선물을 드려요.`, go = false;
+  if (p === 'wait') { h = '오늘 선물 이벤트'; t = `${hh(E.start)}에 시작해요. 좋아요를 누르고 학번·이름을 남긴 선착순 ${E.cap}명에게 선물을 드려요.`; }
+  else if (mine && p !== 'after') { h = '오늘 이벤트 참여 완료'; t = `선착순 ${mine}번째로 참여했어요. 선물 받는 방법은 따로 안내해 드려요.`; }
+  else if (p === 'open' && !store.shared) { h = '선물 이벤트 진행 중'; t = '지금은 미리보기 화면이라 참여가 저장되지 않아요.'; }
+  else if (p === 'open') {
+    const any = TEAMS.some(x => likedToday(x.id));
+    h = '선물 이벤트 진행 중';
+    t = `오늘 남은 자리 ${left}/${E.cap} · ${hh(E.end)}까지. ${any ? '버튼을 눌러 학번·이름을 남겨 주세요.' : '마음에 드는 작품에 좋아요를 누르면 참여할 수 있어요.'}`;
+    go = any;
+  }
+  else if (p === 'full') { h = '오늘 선착순 마감'; t = nd ? `오늘 ${E.cap}명이 모두 찼어요. ${md(nd)} ${hh(E.start)}에 다시 열려요.` : `${E.cap}명이 모두 찼어요. 참여해 주셔서 고마워요!`; }
+  else if (p === 'done') { h = '오늘 이벤트는 끝났어요'; t = nd ? `${md(nd)} ${hh(E.start)}에 다시 열려요.` : '참여해 주셔서 고마워요!'; }
+  else if (p === 'off') { h = '오늘은 이벤트가 쉬어요'; t = nd ? `${md(nd)} ${hh(E.start)}에 다시 열려요.` : ''; }
+  else if (p === 'after') { h = '선물 이벤트가 끝났어요'; t = '참여해 주셔서 고마워요!'; }
+  $('#evt-h').textContent = (ev.test ? '[시험 중] ' : '') + h;
+  $('#evt-t').textContent = t;
+  $('#evt-go').hidden = !go;
+  box.hidden = false;
+}
+
+/* 참여 창: 이벤트 시간에 오늘 처음 좋아요를 누르면 한 번 뜹니다('다음에 할게요'를 누르면 오늘은 다시 뜨지 않음) */
+const entry = $('#entry');
+function openEntry() {
+  const E = ev.cfg, d = today();
+  $('#ef').hidden = false; $('#edone').hidden = true;
+  $('#eleft').textContent = `오늘 남은 자리 ${Math.max(0, E.cap - (ev.day === d ? ev.count : 0))}/${E.cap}`;
+  $('#emsg').textContent = ''; $('#ego').disabled = false;
+  if (!entry.open) entry.showModal();
+  $('#esid').focus();
+}
+function maybeAsk() {
+  const d = today();
+  if (!store.shared || phaseNow() !== 'open' || (me.entry && me.entry.day === d) || me.skip === d) return;
+  openEntry();
+}
+function finish(big, text) { $('#ef').hidden = true; $('#edone').hidden = false; $('#ebig').textContent = big; $('#eres').textContent = text; $('#eok').focus(); }
+$('#evt-go').addEventListener('click', openEntry);
+$('#elater').addEventListener('click', () => { me.skip = today(); saveMe(); entry.close(); });
+entry.addEventListener('cancel', () => { me.skip = today(); saveMe(); });
+$('#eok').addEventListener('click', () => entry.close());
+entry.addEventListener('close', renderEvent);
+$('#ef').addEventListener('input', () => { $('#emsg').textContent = ''; });
+$('#ef').addEventListener('submit', async e => {
+  e.preventDefault();
+  const E = ev.cfg, sid = $('#esid').value.replace(/\s/g, ''), name = $('#ename').value.trim(), msg = $('#emsg'), btn = $('#ego');
+  if (!/^\d{4,6}$/.test(sid)) { msg.textContent = '학번을 숫자로 적어 주세요. (예: 20315)'; $('#esid').focus(); return; }
+  if (!name) { msg.textContent = '이름을 적어 주세요.'; $('#ename').focus(); return; }
+  btn.disabled = true;
+  let r;
+  try { r = await store.enter(sid, name); } catch (_) { msg.textContent = '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'; btn.disabled = false; return; }
+  btn.disabled = false;
+  const d = today(), nd = nextDay();
+  if (r.ok || r.reason === 'twice') {
+    me.entry = { day:d, order:+r.order }; saveMe();
+    if (ev.day === d) ev.count = Math.max(ev.count, +r.order);
+    finish(`${r.order}번째`, r.ok ? '참여가 기록됐어요. 선물 받는 방법은 따로 안내해 드려요.' : '이 기기로는 오늘 이미 참여했어요.');
+  }
+  else if (r.reason === 'full') { ev.count = E.cap; ev.day = d; finish('마감', nd ? `아쉽게도 오늘 선착순 ${E.cap}명이 모두 찼어요. ${md(nd)} ${hh(E.start)}에 다시 열려요.` : `아쉽게도 선착순 ${E.cap}명이 모두 찼어요. 참여해 주셔서 고마워요!`); }
+  else if (r.reason === 'closed') finish('시간 끝', `참여 시간은 매일 ${hh(E.start)}부터 ${hh(E.end)} 전까지예요.`);
+  else if (r.reason === 'nolike') msg.textContent = '먼저 마음에 드는 작품에 좋아요를 눌러 주세요.';
+  else if (r.reason === 'preview') msg.textContent = '지금은 미리보기 화면이라 참여가 저장되지 않아요.';
+  else msg.textContent = '학번과 이름을 다시 확인해 주세요.';
+  renderEvent();
+});
+
+/* 처음 불러오기와 새로 고침(공유 저장소에 연결되면 30초마다 숫자와 댓글을 다시 받아 옵니다) */
+const reload = () => store.load().then(() => { renderAll(); renderEvent(); });
+renderEvent();
 store.load().then(() => {
   $('#mode').hidden = store.shared;
-  renderAll();
+  renderAll(); renderEvent();
   if (location.hash) requestAnimationFrame(fromHash);
-}).catch(() => say('좋아요와 댓글을 불러오지 못했어요.'));
-setInterval(renderAll, 60000);
+}).catch(() => {
+  if (store.shared) { const m = $('#mode'); m.hidden = false; m.lastChild.textContent = '연결이 원활하지 않아요. 잠시 뒤 새로고침해 주세요'; }
+  say('좋아요와 댓글을 불러오지 못했어요.');
+});
+setInterval(() => { renderAll(); renderEvent(); }, 30000);
+if (store.shared) {
+  setInterval(() => { if (!document.hidden && !entry.open) reload().catch(() => {}); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) reload().catch(() => {}); });
+}
 }
 </script>
 <script>
