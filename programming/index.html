@@ -171,6 +171,8 @@ body:has(.player[open]){overflow:hidden}
 @media(max-width:700px){.pbar{flex-wrap:wrap;row-gap:0}.pbar b{flex:1}.phint{order:3;flex-basis:100%;padding-bottom:4px}}
 .pbar button{min-height:44px;padding:0 18px;border:0;border-radius:10px;background:var(--band);color:#fff;font-weight:700}
 .player iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
+.player.fit{height:auto}
+.player.fit iframe{flex:none;background:#000}
 @media(prefers-reduced-motion:reduce){.like.pop .dot{animation:none}.chips a,.run,.mon>svg,.mon>img{transition:none}.mon.play:hover>img,.mon.play:hover>svg,.mon.play:hover .run{transform:none}}
 
 /* ── 선착순 선물 이벤트 ── */
@@ -341,6 +343,7 @@ const EVENT = { days:['2026-12-22', '2026-12-23', '2026-12-24'], start:7, end:13
    links.code: 코드 주소(https://…)를 넣으면 '코드 보기' 버튼이 생깁니다
    catch     : 소개 아래 강조해서 보여 줄 한 줄(선택)
    hint      : 작품 실행 창 위쪽에 보여 줄 조작 안내(선택)
+   ratio     : 작품 화면 비율(예: 16 / 9). 적으면 실행 창을 그 비율에 맞춰 화면이 꼭 맞게 보입니다(선택)
    note      : 실행 링크가 없을 때 대표 이미지에 붙는 안내(기본: 작품 링크 준비 중)
    learned   : 학생이 직접 쓴 '배운 점'. 비우면 칸이 사라집니다
    sample    : 예시 내용이면 true (위쪽 '예시' 안내에 표시) */
@@ -352,7 +355,7 @@ const TEAMS = [
     stack:['Godot 4','GDScript'],
     learned:'',
     links:{ demo:'works/team1/index.html', code:'' }, image:'img/team1.jpg', alt:'편식하면 잡아간다 타이틀 화면',
-    hint:'키보드가 필요해요 · A·D 이동, W·스페이스 점프 · 전투는 마우스로' },
+    hint:'키보드가 필요해요 · A·D 이동, W·스페이스 점프 · 전투는 마우스로', ratio: 16 / 9 },
   { id:'team-2', no:'2팀', title:'감염병 시뮬레이션', sub:'MERS·니파 바이러스 확산 시나리오 비교',
     about:'공항·가정·지역사회·병원 네 구역을 오가는 사람들이 건강, 잠복, 감염, 격리, 회복·사망 상태로 바뀌어 가는 과정을 보여 주는 시뮬레이션입니다. MERS형 병원 전파, 니파 바이러스 방글라데시형 가족 간병 전파, 니파 한국 유입 시나리오를 고르고 격리 지연일·접촉 거리 같은 조건을 바꿔 가며 누적 감염자, 정점, 종식일을 비교할 수 있습니다. 실제 예측이 아니라 가정값에 따라 확산 양상이 어떻게 달라지는지 살펴보는 교육용 모델입니다.',
     members:[['신○유'],['박○유']],
@@ -526,8 +529,23 @@ function play(a) {
   pframe.title = `${t.title} 실행 화면`;
   pframe.src = a.getAttribute('href');
   opener = a;
+  player.classList.toggle('fit', !!t.ratio);
+  player.dataset.ratio = t.ratio || '';
   player.showModal();
+  fitPlayer();
 }
+/* 화면 비율이 정해진 작품(1팀 게임)은 실행 창을 그 비율에 맞춰 줄여, 빈 곳 없이 게임 화면이 꼭 맞게 들어가게 합니다 */
+function fitPlayer() {
+  const r = +player.dataset.ratio;
+  if (!r || !player.open) return;
+  const maxW = Math.min(1400, innerWidth * 0.96), maxH = Math.min(920, innerHeight * 0.92), bar = $('.pbar', player);
+  let w = maxW;
+  for (let i = 0; i < 2; i++) { player.style.width = `${Math.floor(w)}px`; w = Math.min(maxW, (maxH - bar.offsetHeight) * r); }
+  player.style.width = `${Math.floor(w)}px`;
+  pframe.style.height = `${Math.floor(w / r)}px`;
+  player.style.height = `${bar.offsetHeight + Math.floor(w / r)}px`;
+}
+addEventListener('resize', fitPlayer);
 $('#pclose').addEventListener('click', () => player.close());
 player.addEventListener('click', e => { if (e.target === player) player.close(); });
 /* 닫으면 작품 화면을 통째로 내려 게임을 완전히 멈춥니다(작품의 '나가시겠습니까?' 확인 창도 뜨지 않음) */
@@ -535,6 +553,7 @@ player.addEventListener('close', () => {
   const box = pframe.parentNode, next = pframe.nextSibling;
   pframe.remove();
   pframe.removeAttribute('src');
+  pframe.style.height = ''; player.style.width = ''; player.style.height = ''; player.classList.remove('fit'); delete player.dataset.ratio;
   box.insertBefore(pframe, next);
   if (opener) opener.focus();
 });
