@@ -386,7 +386,7 @@ const LIMIT = 4, MAXLEN = 200;
 /* 이 기기에서만 기억하는 것: 기기 번호, 내 이름, 오늘 누른 좋아요, 내가 쓴 댓글, 오늘 이벤트 참여 */
 const getLS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch (_) { return d; } };
 const setLS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) {} };
-const ME = 'oryu-prog-me-v1', DATA = 'oryu-prog-data-v1';
+const ME = 'oryu-prog-me-v1', DATA = 'oryu-prog-data-v1', CACHE = 'oryu-prog-cache-v1';
 const me = Object.assign({ name:'', liked:{}, mine:[], keys:{}, entry:null, skip:'' }, getLS(ME, {}));
 if (!Array.isArray(me.mine)) me.mine = [];
 if (!me.liked || typeof me.liked !== 'object') me.liked = {};
@@ -438,9 +438,10 @@ const remote = {
     if (!j.ok) throw new Error('load');
     skew = (+j.now || Date.now()) - Date.now();
     this.data = { likes: j.likes && typeof j.likes === 'object' ? j.likes : {}, comments: Array.isArray(j.comments) ? j.comments.map(clean) : [] };
+    setLS(CACHE, { likes: this.data.likes });
     if (j.event) Object.assign(ev, { cfg:{ days:j.event.days, start:+j.event.start, end:+j.event.end, cap:+j.event.cap }, test:!!j.event.test, count:+j.event.count || 0, day:String(j.today || '') });
   },
-  async like(team) { const j = await this.call({ a:'like', team, device:me.device }); if (!j.ok) throw new Error(j.reason || 'like'); this.data.likes[team] = +j.count || 0; return j; },
+  async like(team) { const j = await this.call({ a:'like', team, device:me.device }); if (!j.ok) throw new Error(j.reason || 'like'); this.data.likes[team] = +j.count || 0; setLS(CACHE, { likes: this.data.likes }); return j; },
   async enter(sid, name) { return this.call({ a:'enter', device:me.device, sid, name }); },
   async add(c) {
     const j = await this.call({ a:'comment', device:me.device, cid:c.id, team:c.team, kind:c.kind, name:c.name, text:c.text });
@@ -578,13 +579,22 @@ board.addEventListener('click', async e => {
     if (likedToday(id)) { flash(lb, '오늘은 이미 눌렀어요. 내일 또 눌러 주세요!'); say('오늘은 이미 좋아요를 눌렀어요.'); return; }
     if (lb.dataset.busy) return;
     lb.dataset.busy = '1';
+    /* 구글 시트에 저장되기까지 1~3초 걸려서, 눌린 모습과 숫자를 먼저 보여 주고 저장은 뒤에서 확인합니다. 실패하면 되돌립니다 */
+    const before = +store.data.likes[id] || 0;
+    me.liked[id] = today(); justLiked[id] = Date.now(); saveMe();
+    if (store.shared) store.data.likes[id] = before + 1;
+    renderTeam(id);
+    lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop');
     try {
       const r = await store.like(id);
-      me.liked[id] = r.day || today(); justLiked[id] = Date.now(); saveMe(); renderTeam(id);
-      lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop');
+      if (r.day) me.liked[id] = r.day;
+      saveMe(); renderTeam(id);
       say(`${t.no} 작품에 좋아요를 눌렀어요.`);
       renderEvent(); maybeAsk();
-    } catch (_) { flash(lb, '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'); say('좋아요를 저장하지 못했어요.'); }
+    } catch (_) {
+      delete me.liked[id]; delete justLiked[id]; store.data.likes[id] = before; saveMe(); renderTeam(id);
+      flash(lb, '보내지 못했어요. 잠시 뒤 다시 눌러 주세요.'); say('좋아요를 저장하지 못했어요.');
+    }
     delete lb.dataset.busy;
     return;
   }
@@ -785,6 +795,8 @@ function syncLiked() {
   if (changed) saveMe();
 }
 const reload = () => store.load().then(() => { syncLiked(); renderAll(); renderEvent(); });
+/* 다시 들어올 때는 지난번에 받아 온 좋아요 수를 먼저 보여 주고, 새 숫자가 오면 바꿉니다 */
+if (store.shared) { const c = getLS(CACHE, null); if (c && c.likes && typeof c.likes === 'object') { store.data.likes = c.likes; renderAll(); } }
 renderEvent();
 store.load().then(() => {
   $('#mode').hidden = store.shared;
