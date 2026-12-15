@@ -178,7 +178,7 @@ body:has(.player[open]){overflow:hidden}
 /* ── 선착순 선물 이벤트 ── */
 .evt{display:flex;align-items:center;gap:12px;max-width:44em;margin:22px auto 0;padding:12px 14px 12px 12px;border-radius:16px;background:#fff3cc;color:#3b2b00;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .evt .gift{flex:none;width:42px;height:42px}
-.evt .et{flex:1;display:grid;gap:2px;font-size:15px;line-height:1.45}
+.evt .et{flex:1;display:grid;gap:2px;font-size:15px;line-height:1.45;text-wrap:pretty}
 .evt .et b{font-size:16px}
 .evt button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#c8233a;color:#fff;font-weight:700}
 .evt button:focus-visible{outline:3px solid #3b2b00;outline-offset:2px}
@@ -673,17 +673,11 @@ const md = d => { const [y, m, dd] = d.split('-').map(Number); return `${m}월\u
 const hh = h => h < 12 ? `오전\u00a0${h}시` : h === 12 ? '낮\u00a012시' : `오후\u00a0${h - 12}시`;
 const SN = '학번\u2060·\u2060이름';
 const nextDay = () => ev.cfg.days.find(d => d > today());
-/* 이어지는 날끼리 묶어서 적기: 12월 22일(화)~24일(목)과 28일(월)~29일(화) */
+/* 첫날~마지막 날로 적기: 12월 22일(화)~29일(화). 쉬는 날(25~27일)은 제목의 '5일 동안'과 그날 안내('오늘은 이벤트가 쉬어요')로 알 수 있음 */
 function dayRange(days) {
-  const runs = [];
-  for (const d of days) {
-    const r = runs[runs.length - 1];
-    if (r && Date.parse(d) - Date.parse(r[1]) === 864e5) r[1] = d; else runs.push([d, d]);
-  }
-  let m = '';
-  const one = d => { const s = d.slice(0, 7) === m ? md(d).replace(/^\d+월\u00a0/, '') : md(d); m = d.slice(0, 7); return s; };
-  const out = runs.map(([a, b]) => a === b ? one(a) : `${one(a)}~${one(b)}`);
-  return out.length > 1 ? `${out.slice(0, -1).join(', ')}과 ${out[out.length - 1]}` : out[0];
+  const a = days[0], b = days[days.length - 1];
+  if (a === b) return md(a);
+  return `${md(a)}\u2060~\u2060${a.slice(0, 7) === b.slice(0, 7) ? md(b).replace(/^\d+월\u00a0/, '') : md(b)}`;
 }
 function phaseNow() {
   const E = ev.cfg, { day, min } = kst(), first = E.days[0], last = E.days[E.days.length - 1], s = E.start * 60, e = E.end * 60;
@@ -702,7 +696,7 @@ function renderEvent() {
   const mine = me.entry && me.entry.day === d ? me.entry.order : 0;
   const left = Math.max(0, E.cap - (ev.day === d ? ev.count : 0));
   /* 포스터와 같은 순서: 5일 동안 매일 선착순 30명 → 날짜·시간 → 참여 방법 ('선물 이벤트'는 좁은 화면에서 한 덩어리로 줄바꿈) */
-  let h = `${E.days.length}일 동안 매일 선착순 ${E.cap}명 선물\u00a0이벤트`, t = `${dayRange(E.days)} ${hh(E.start)}~${hh(E.end)}에 작품에 좋아요를 누르고 ${SN}을 남기면 선물을 드려요.`, go = false;
+  let h = `${E.days.length}일 동안 매일 선착순 ${E.cap}명 선물\u00a0이벤트`, t = `${dayRange(E.days)} ${hh(E.start)}\u2060~\u2060${hh(E.end)}에 작품에 좋아요를 누르고 ${SN}을 남기면 선물을 드려요.`, go = false;
   if (p === 'wait') { h = '오늘 선물 이벤트'; t = `${hh(E.start)}에 시작해요. 좋아요를 누르고 ${SN}을 남긴 선착순 ${E.cap}명에게 선물을 드려요.`; }
   else if (mine && p !== 'after') { h = '오늘 이벤트 참여 완료'; t = `선착순 ${mine}번째로 참여했어요. ${GIFT}`; }
   else if (p === 'open' && !store.shared) { h = '선물 이벤트 진행 중'; t = '지금은 미리보기 화면이라 참여가 저장되지 않아요.'; }
