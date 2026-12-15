@@ -176,7 +176,7 @@ body:has(.player[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.like.pop .dot{animation:none}.chips a,.run,.mon>svg,.mon>img{transition:none}.mon.play:hover>img,.mon.play:hover>svg,.mon.play:hover .run{transform:none}}
 
 /* ── 선착순 선물 이벤트 ── */
-.evt{display:flex;align-items:center;justify-content:center;gap:14px;width:fit-content;min-width:min(100%,37.5em);max-width:44em;margin:22px auto 0;padding:16px 22px 16px 18px;border-radius:16px;background:#fff3cc;color:#3b2b00;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.evt{display:flex;align-items:center;justify-content:center;gap:20px;width:fit-content;max-width:min(100%,44em);margin:22px auto 0;padding:16px 22px 16px 18px;border-radius:16px;background:#fff3cc;color:#3b2b00;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .evt .gift{flex:none;width:42px;height:42px}
 .evt .et{flex:0 1 auto;display:grid;gap:3px;font-size:15px;line-height:1.45;text-wrap:pretty}
 .evt .et b{font-size:16px}
@@ -205,7 +205,7 @@ body:has(.player[open]){overflow:hidden}
 .entry .go:disabled{opacity:.6;cursor:wait}
 .entry .big{font:400 clamp(40px,12vw,56px)/1 var(--fd);color:var(--red)}
 @media(max-width:960px){.evt{margin-left:0;margin-right:0}}
-@media(max-width:520px){.evt{flex-wrap:wrap;justify-content:flex-start;padding:14px 16px 14px 14px;gap:12px}.evt .et{flex:1 1 0}.evt button{width:100%}}
+@media(max-width:520px){.evt{flex-wrap:wrap;justify-content:flex-start;width:auto;padding:14px 16px 14px 14px;gap:14px 16px}.evt .et{flex:1 1 0}.evt button{width:100%}}
 
 /* ── 크리스마스 장식: 아래 <script>의 SEASON 값으로 켜고 끕니다(기본은 12월에만) ──
    IDEA    눈 내리는 밤의 크리스마스 장터. 머리띠에 꼬마전구 줄, 눈 쌓인 모니터, 눈 언덕에 선 부스
@@ -714,7 +714,19 @@ function renderEvent() {
   $('#evt-t').replaceChildren(...t.split('\n').map(line => { const s = document.createElement('span'); s.textContent = line; return s; }));
   $('#evt-go').hidden = !go;
   box.hidden = false;
+  fitEvt();
 }
+/* 넓은 화면에서는 이벤트 상자 폭을 바로 위 소개 글의 가장 긴 줄에 맞춥니다(글꼴이 늦게 와도 다시 맞춤) */
+function fitEvt() {
+  const box = $('#evt'), lede = $('.lede');
+  box.style.width = '';
+  if (box.hidden || !lede || matchMedia('(max-width:520px)').matches) return;
+  const r = document.createRange(); r.selectNodeContents(lede);
+  const w = Math.max(0, ...[...r.getClientRects()].map(x => x.width));
+  if (w) box.style.width = `${Math.ceil(w)}px`;
+}
+addEventListener('resize', fitEvt);
+if (document.fonts) document.fonts.ready.then(fitEvt);
 
 /* 참여 창: 이벤트 시간에 오늘 처음 좋아요를 누르면 한 번 뜹니다('다음에 할게요'를 누르면 오늘은 다시 뜨지 않음) */
 const entry = $('#entry');
