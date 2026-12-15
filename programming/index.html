@@ -176,11 +176,11 @@ body:has(.player[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.like.pop .dot{animation:none}.chips a,.run,.mon>svg,.mon>img{transition:none}.mon.play:hover>img,.mon.play:hover>svg,.mon.play:hover .run{transform:none}}
 
 /* ── 선착순 선물 이벤트 ── */
-.evt{display:flex;align-items:center;gap:12px;width:fit-content;max-width:44em;margin:22px auto 0;padding:12px 14px 12px 12px;border-radius:16px;background:#fff3cc;color:#3b2b00;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.evt{display:flex;align-items:center;justify-content:center;gap:14px;width:fit-content;min-width:min(100%,37.5em);max-width:44em;margin:22px auto 0;padding:16px 22px 16px 18px;border-radius:16px;background:#fff3cc;color:#3b2b00;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .evt .gift{flex:none;width:42px;height:42px}
-.evt .et{flex:1;display:grid;gap:2px;font-size:15px;line-height:1.45;text-wrap:pretty}
+.evt .et{flex:0 1 auto;display:grid;gap:3px;font-size:15px;line-height:1.45;text-wrap:pretty}
 .evt .et b{font-size:16px}
-#evt-t{white-space:pre-line;text-wrap:balance}
+#evt-t span{display:block;text-wrap:balance}
 .evt button{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:#c8233a;color:#fff;font-weight:700}
 .evt button:focus-visible{outline:3px solid #3b2b00;outline-offset:2px}
 .acts .like{margin-inline-end:0}
@@ -205,7 +205,7 @@ body:has(.player[open]){overflow:hidden}
 .entry .go:disabled{opacity:.6;cursor:wait}
 .entry .big{font:400 clamp(40px,12vw,56px)/1 var(--fd);color:var(--red)}
 @media(max-width:960px){.evt{margin-left:0;margin-right:0}}
-@media(max-width:520px){.evt{flex-wrap:wrap}.evt button{width:100%}}
+@media(max-width:520px){.evt{flex-wrap:wrap;justify-content:flex-start;padding:14px 16px 14px 14px;gap:12px}.evt .et{flex:1 1 0}.evt button{width:100%}}
 
 /* ── 크리스마스 장식: 아래 <script>의 SEASON 값으로 켜고 끕니다(기본은 12월에만) ──
    IDEA    눈 내리는 밤의 크리스마스 장터. 머리띠에 꼬마전구 줄, 눈 쌓인 모니터, 눈 언덕에 선 부스
@@ -335,7 +335,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycby4EKziyVG3PK7JkSdYXVBE
 /* 선물 이벤트 일정(25일 성탄절, 26·27일 주말은 쉼). 실제 판정(시간·선착순)은 Apps Script가 하고, 여기 값은 연결 전 안내에만 씁니다 */
 const EVENT = { days:['2026-12-22', '2026-12-23', '2026-12-24', '2026-12-28', '2026-12-29'], start:8, end:13, cap:30 };
 /* 참여한 학생에게 보여 줄 선물 받는 곳 */
-const GIFT = '선물은 점심시간에 2층 멀티미디어실에서 드려요.';
+const GIFT = '점심시간에 2층 멀티미디어실에서 선물을 받아 가세요.';
 /* 학생들에게 공지한 이벤트 기간. 화면에 이 글자 그대로 나옵니다 */
 const PERIOD = '12월 22일(화)~29일(화)';
 
@@ -694,8 +694,8 @@ function renderEvent() {
   if (d.slice(0, 7) > last.slice(0, 7)) { box.hidden = true; return; }
   const mine = me.entry && me.entry.day === d ? me.entry.order : 0;
   const left = Math.max(0, E.cap - (ev.day === d ? ev.count : 0));
-  /* 포스터와 같은 순서: 5일 동안 매일 선착순 30명 → 날짜·시간(여기서 줄바꿈) → 참여 방법 */
-  let h = `${E.days.length}일 동안 매일 선착순 ${E.cap}명 선물\u00a0이벤트`, t = `${keep(PERIOD)} ${hh(E.start)}\u2060~\u2060${hh(E.end)}에\n작품에 좋아요를 누르고 ${SN}을 남기면 선물을 드려요.`, go = false;
+  /* 포스터와 같은 순서: 5일 동안 매일 선착순 30명 → 날짜·시간 → 참여 방법 → 선물 받는 곳(줄마다 줄바꿈) */
+  let h = `${E.days.length}일 동안 매일 선착순 ${E.cap}명 선물\u00a0이벤트`, t = `${keep(PERIOD)} ${hh(E.start)}\u2060~\u2060${hh(E.end)}에\n작품에 좋아요를 누르고 ${SN}을 남긴 후\n${GIFT}`, go = false;
   if (p === 'wait') { h = '오늘 선물 이벤트'; t = `${hh(E.start)}에 시작해요. 좋아요를 누르고 ${SN}을 남긴 선착순 ${E.cap}명에게 선물을 드려요.`; }
   else if (mine && p !== 'after') { h = '오늘 이벤트 참여 완료'; t = `선착순 ${mine}번째로 참여했어요. ${GIFT}`; }
   else if (p === 'open' && !store.shared) { h = '선물 이벤트 진행 중'; t = '지금은 미리보기 화면이라 참여가 저장되지 않아요.'; }
@@ -710,7 +710,8 @@ function renderEvent() {
   else if (p === 'off') { h = '오늘은 이벤트가 쉬어요'; t = nd ? `${md(nd)} ${hh(E.start)}에 다시 열려요.` : ''; }
   else if (p === 'after') { h = '선물 이벤트가 끝났어요'; t = '참여해 주셔서 고마워요!'; }
   $('#evt-h').textContent = (ev.test ? '[시험 중] ' : '') + h;
-  $('#evt-t').textContent = t;
+  /* 줄마다 따로 나눠서, 좁은 화면에서도 줄마다 고르게 줄바꿈되게 */
+  $('#evt-t').replaceChildren(...t.split('\n').map(line => { const s = document.createElement('span'); s.textContent = line; return s; }));
   $('#evt-go').hidden = !go;
   box.hidden = false;
 }
