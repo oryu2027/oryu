@@ -402,6 +402,7 @@ const seoul = new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Seoul', year:'nu
 function kst() { const p = {}; seoul.formatToParts(Date.now() + skew).forEach(x => { p[x.type] = x.value; }); return { day:`${p.year}-${p.month}-${p.day}`, min:(+p.hour % 24) * 60 + +p.minute }; }
 const today = () => kst().day;
 const likedToday = id => me.liked[id] === today();
+const justLiked = {};   /* 이 화면에서 방금 누른 시각(시트 요약이 늦게 바뀌는 동안 표시가 풀리지 않게) */
 const ev = { cfg:EVENT, test:false, count:0, day:'' };
 
 /* 저장소 — API_URL이 비어 있으면 '미리보기'(이 브라우저에만 저장), 있으면 구글 시트에 모읍니다.
@@ -579,7 +580,7 @@ board.addEventListener('click', async e => {
     lb.dataset.busy = '1';
     try {
       const r = await store.like(id);
-      me.liked[id] = r.day || today(); saveMe(); renderTeam(id);
+      me.liked[id] = r.day || today(); justLiked[id] = Date.now(); saveMe(); renderTeam(id);
       lb.classList.remove('pop'); void lb.offsetWidth; lb.classList.add('pop');
       say(`${t.no} 작품에 좋아요를 눌렀어요.`);
       renderEvent(); maybeAsk();
@@ -774,11 +775,20 @@ $('#ef').addEventListener('submit', async e => {
 });
 
 /* 처음 불러오기와 새로 고침(공유 저장소에 연결되면 30초마다 숫자와 댓글을 다시 받아 옵니다) */
-const reload = () => store.load().then(() => { renderAll(); renderEvent(); });
+/* 시트에서 좋아요 기록을 지웠다면(예: 시험으로 누른 줄 정리) 이 기기의 '오늘 눌렀음' 표시도 풀어 줍니다.
+   좋아요 수가 0인데 오늘 눌렀다고 기억하는 경우만 풀고, 방금(1분 안에) 누른 것은 그대로 둡니다 */
+function syncLiked() {
+  let changed = false;
+  for (const t of TEAMS) {
+    if (likedToday(t.id) && !(+store.data.likes[t.id] > 0) && Date.now() - (justLiked[t.id] || 0) > 60000) { delete me.liked[t.id]; changed = true; }
+  }
+  if (changed) saveMe();
+}
+const reload = () => store.load().then(() => { syncLiked(); renderAll(); renderEvent(); });
 renderEvent();
 store.load().then(() => {
   $('#mode').hidden = store.shared;
-  renderAll(); renderEvent();
+  syncLiked(); renderAll(); renderEvent();
   if (location.hash) requestAnimationFrame(fromHash);
 }).catch(() => {
   if (store.shared) { const m = $('#mode'); m.hidden = false; m.lastChild.textContent = '연결이 원활하지 않아요. 잠시 뒤 새로고침해 주세요'; }
